@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map your Rails application | lagoon</title>
+  <meta name="description" content="Generate Mermaid diagrams from Rails models and controllers.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">lagoon</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/lagoon">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Map your Rails application</h1>
+    <p>Generate Mermaid diagrams from Rails models and controllers.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.2.0.</p>
+      <pre><code>gem install lagoon</code></pre>
+      <a href="https://github.com/ydah/lagoon#requirements">Requirements on GitHub</a>
+      <a href="https://rubygems.org/gems/lagoon">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Shell</small></h2>
+      <pre tabindex="0"><code>lagoon models -o doc/models.mermaid
+lagoon controllers -o doc/controllers.mermaid
+lagoon er -o doc/er_diagram.mermaid
+lagoon controller_models -o doc/controller_models.mermaid
+lagoon all -o doc/diagrams</code></pre>
+      <a href="https://github.com/ydah/lagoon#cli">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/lagoon">RubyGems</a>
+  <a href="https://github.com/ydah/lagoon#readme">README</a>
+  <a href="https://github.com/ydah/lagoon/issues">Issues</a>
+</footer>
+</body>
+</html>

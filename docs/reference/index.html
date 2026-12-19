@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | lagoon</title>
+  <meta name="description" content="Generate Mermaid diagrams from Rails models and controllers.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">lagoon</a>
+    <a href="https://github.com/ydah/lagoon">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#cli">CLI</a>
+<a href="#rake-tasks">Rake tasks</a>
+<a href="#programmatic-api">Programmatic API</a>
+<a href="#output-semantics">Output semantics</a>
+<a href="#controller-model-analysis">Controller-model analysis</a>
+<a href="#requirements">Requirements</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/lagoon#readme">lagoon README on main</a>. Check the <a href="https://rubygems.org/gems/lagoon">published version</a> for release availability.</p>
+<h2 id="cli">CLI</h2>
+<p>Run commands from the Rails application root, or pass <code>--root PATH</code>:</p>
+<pre><code class="language-bash">lagoon models -o doc/models.mermaid
+lagoon controllers -o doc/controllers.mermaid
+lagoon er -o doc/er_diagram.mermaid
+lagoon controller_models -o doc/controller_models.mermaid
+lagoon all -o doc/diagrams
+</code></pre>
+<p>For <code>all</code>, <code>--output</code> is a directory. Lagoon writes <code>models.mermaid</code>, <code>controllers.mermaid</code>, <code>er_diagram.mermaid</code>, and <code>controller_models.mermaid</code> inside it.</p>
+<p>Useful model options:</p>
+<pre><code class="language-bash">lagoon models --brief
+lagoon models --exclude Audit Event --specify User Post
+lagoon models --all-models --show-belongs-to --hide-through
+lagoon models --hide-magic --hide-types
+lagoon models --direction LR --no-inheritance
+</code></pre>
+<ul>
+<li><code>--brief</code> hides attributes and methods.</li>
+<li><code>--all-models</code> includes loaded models outside <code>app/models</code>; the default is application models only.</li>
+<li><code>--hide-magic</code> hides <code>id</code>, <code>created_at</code>, and <code>updated_at</code>. They are shown by default.</li>
+<li><code>--all-columns</code> overrides <code>--hide-magic</code>.</li>
+<li><code>--hide-types</code> keeps attribute names but omits their types.</li>
+</ul>
+<p>Controller and ER filtering use the same <code>--exclude</code> and <code>--specify</code> contract. <code>--strict</code> stops at the first analysis error; otherwise supported per-item failures are returned as warnings and generation continues. Use <code>--verbose</code> to print warnings and detailed CLI errors.</p>
+<p>Controller commands also accept <code>--all-controllers</code> to include loaded controllers outside <code>app/controllers</code>.</p>
+<p>Direction (<code>TB</code>, <code>BT</code>, <code>LR</code>, or <code>RL</code>) is exposed only for class-based diagrams: models, controllers, controller-model dependencies, and <code>all</code>.</p>
+<h2 id="rake-tasks">Rake tasks</h2>
+<p>The Railtie provides:</p>
+<pre><code class="language-bash">rake mermaid:all
+rake mermaid:models
+rake mermaid:controllers
+rake mermaid:er
+rake mermaid:controller_models
+rake mermaid:brief
+</code></pre>
+<p><code>mermaid:brief</code> passes the same normalized <code>brief: true</code> option used by the CLI.</p>
+<h2 id="programmatic-api">Programmatic API</h2>
+<pre><code class="language-ruby">require &quot;lagoon&quot;
+
+Lagoon.configure do |config|
+  config.output_dir = &quot;doc/diagrams&quot;
+  config.diagram_direction = &quot;LR&quot;
+  config.show_attributes = true
+  config.show_methods = false
+  config.include_inheritance = true
+  config.exclude_models = [&quot;Audit&quot;]
+  config.exclude_controllers = [&quot;HealthController&quot;]
+  config.exclude_tables = [&quot;solid_queue_jobs&quot;]
+  config.internal_tables = %w[schema_migrations ar_internal_metadata]
+  config.helper_models = {
+    &quot;current_user&quot; =&gt; &quot;User&quot;,
+    &quot;current_account&quot; =&gt; &quot;Account&quot;
+  }
+  config.strict = false
+end
+
+result = Lagoon.generate_model_diagram(
+  output: &quot;doc/models.mermaid&quot;,
+  show_methods: true,
+  show_belongs_to: true
+)
+
+puts result.path
+puts result.content
+warn result.warnings.join(&quot;\n&quot;)
+p result.counts
+</code></pre>
+<p>Every generator returns <code>Lagoon::Result</code> with <code>path</code>, <code>content</code>, <code>warnings</code>, and <code>counts</code>. <code>Result#to_s</code> and <code>Result#to_path</code> return the output path.</p>
+<p>Configuration is snapshotted for each generation, so per-call options do not mutate global state. Unknown option keys and invalid directions raise <code>Lagoon::ConfigurationError</code>. Use <code>Lagoon.reset_configuration!</code> to restore defaults.</p>
+<p><code>Lagoon.generate_all(output: &quot;doc/diagrams&quot;, brief: true)</code> eager-loads Rails once and returns a hash of four <code>Lagoon::Result</code> objects.</p>
+<h3>Multiple databases</h3>
+<p>ER generation discovers the Active Record connection pools. Explicit connections can also be supplied:</p>
+<pre><code class="language-ruby">Lagoon.generate_er_diagram(
+  connections: {
+    primary: ActiveRecord::Base.connection,
+    archive: ArchiveRecord.connection
+  }
+)
+</code></pre>
+<p>When more than one connection is used, entity identifiers are qualified with the connection name.</p>
+<h2 id="output-semantics">Output semantics</h2>
+<p>ER relationships are oriented from the referenced table to the table containing the foreign key. For a required, non-unique <code>posts.user_id</code> foreign key, Lagoon emits:</p>
+<pre><code class="language-mermaid">erDiagram
+    USERS ||..o{ POSTS : &quot;has many&quot;
+</code></pre>
+<p>The dotted line denotes a non-identifying relationship. A foreign key that is part of the child's primary key is emitted as identifying; nullable and unique foreign keys adjust both cardinalities.</p>
+<p>Controller-model output uses UML dependencies rather than ER cardinalities:</p>
+<pre><code class="language-mermaid">classDiagram
+    direction TB
+    UsersController ..&gt; User : index, show
+    UsersController ..&gt; Post : show
+</code></pre>
+<h2 id="controller-model-analysis">Controller-model analysis</h2>
+<p>Lagoon validates references against loaded <code>ActiveRecord::Base.descendants</code> and association reflection. It recognizes:</p>
+<ul>
+<li>direct and namespaced constants, including acronym names</li>
+<li>standalone model constants</li>
+<li>instance and local variables</li>
+<li>block parameters and chained associations</li>
+<li><code>before_action</code> methods</li>
+<li>argument-free controller helper/private method calls</li>
+<li>configurable current-principal helpers such as <code>current_user</code></li>
+<li>inherited actions and source locations outside the conventional controller path</li>
+</ul>
+<p>It deliberately ignores arbitrary calls such as <code>@user.save</code> and non-model constants such as service objects. Dynamic constantization, metaprogrammed references, and model use hidden behind service objects remain outside static analysis.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Ruby 3.2 or newer</li>
+<li>Rails 6.1 or newer</li>
+</ul>
+<p>CI exercises Ruby 3.2 through 4.0, Rails 6.1 through 8.1, and SQLite/PostgreSQL/MySQL schema integrations.</p>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/lagoon">RubyGems</a>
+  <a href="https://github.com/ydah/lagoon#readme">README</a>
+  <a href="https://github.com/ydah/lagoon/issues">Issues</a>
+</footer>
+</body>
+</html>
