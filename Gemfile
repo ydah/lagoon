@@ -18,5 +18,5 @@ group :development, :test do
   gem 'mutex_m'
   gem 'rbs', '>= 3.0'
   gem 'rubocop', '>= 1.70', require: false
-  gem 'simplecov', '~> 0.22', require: false
+  gem 'simplecov', '~> 1.2', require: false
 end
