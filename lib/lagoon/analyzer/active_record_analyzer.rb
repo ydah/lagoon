@@ -147,7 +147,7 @@ module Lagoon
 
       def declared_methods(model, query, visibility)
         model.public_send(query, false).select { |name| application_method?(model, name) }
-                                       .sort_by(&:to_s).map do |name|
+             .sort_by(&:to_s).map do |name|
           { name: name.to_s, visibility: visibility }
         end
       end
